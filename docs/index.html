@@ -1,0 +1,168 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AegisOps — The Adversarial Reliability Layer for Enterprise Agents</title>
+<style>
+:root{--bg:#0a0f1c;--panel:#0d1526;--line:#24365a;--txt:#e8eef7;--mut:#93a7c4;--acc:#38bdf8;--bad:#f87171;--ok:#4ade80;--warn:#fbbf24}
+*{box-sizing:border-box}body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--txt);margin:0;padding:22px;max-width:1180px;margin:auto}
+h1{margin:0;font-size:30px}.sub{color:var(--mut);margin:8px 0 14px;max-width:960px;line-height:1.55}
+button{background:#1d2b47;color:var(--txt);border:1px solid #33507f;padding:9px 13px;border-radius:10px;cursor:pointer;margin:0 6px 8px 0;font-size:14px}
+button:hover{background:#27406b}.chaos{background:#7f1d1d;border-color:#b91c1c}.chaos:hover{background:#991b1b}
+#tour{background:#075985;border-color:var(--acc);font-weight:700}
+.grid{display:grid;grid-template-columns:1fr 340px;gap:14px}@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.agents{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.agent{background:#121c31;border:1px solid var(--line);border-radius:12px;padding:10px 14px;opacity:.45;transition:.3s;flex:1;min-width:140px}
+.agent.on{opacity:1;border-color:var(--acc);box-shadow:0 0 14px #0ea5e955}.agent b{display:block}.agent small{color:var(--mut)}
+#metrics{display:flex;gap:20px;font-family:ui-monospace,monospace;font-size:17px;margin:10px 0;flex-wrap:wrap}
+.bad{color:var(--bad)}.good{color:var(--ok)}.warn{color:var(--warn)}
+#log{height:360px;overflow:auto;font-family:ui-monospace,monospace;font-size:13.5px;line-height:1.65}
+.veto{color:var(--bad);font-weight:700}.ok{color:var(--ok)}.who{color:var(--acc)}
+.states{display:flex;gap:6px;flex-wrap:wrap;font-family:ui-monospace,monospace;font-size:12px;margin:10px 0}
+.state{border:1px solid var(--line);border-radius:999px;padding:4px 10px;color:var(--mut)}
+.state.on{color:#04121f;background:var(--acc);font-weight:700}
+.bar{height:16px;background:#16233d;border-radius:6px;margin:4px 0 10px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc);transition:width .6s}
+.hyp{font-family:ui-monospace,monospace;font-size:13px}
+.kpi{display:grid;grid-template-columns:1fr 1fr;gap:10px}.kpi div{background:#121c31;border:1px solid var(--line);border-radius:10px;padding:10px}
+.kpi b{font-size:22px;display:block}.kpi small{color:var(--mut)}
+canvas{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+h3{margin:4px 0 10px}select{background:#1d2b47;color:var(--txt);border:1px solid #33507f;border-radius:8px;padding:8px}
+</style></head><body>
+<h1>🛡️ AegisOps</h1>
+<div class="sub"><b>The adversarial reliability layer for enterprise agents.</b>
+Companies are wiring LLM agents to real tools — deploys, refunds, DB writes.
+The blocker isn't capability, it's trust: one confident hallucination with a
+destructive tool is a headline. AegisOps sits between <i>any</i> agent and its
+tools: the agent proposes, a deterministic <b>Auditor vetoes unsafe actions
+fail-closed</b>, approved actions execute, everything lands in a replayable
+audit trail. <b>The agent that wants to act is never the agent that approves.</b>
+Below: the reference workload — five agents running production incident response.</div>
+<div class="sub" style="border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--panel)">
+<b>Controlled ablation</b> (500 incidents/arm, identical seeds, only the Auditor toggled):
+without it, <b style="color:var(--bad)">235/500 incidents (47%) executed a destructive
+action</b> (blast damage 223.2). With it: <b style="color:var(--ok)">0 damage</b>,
+99.8% recovery, median MTTR 198s. Same speed — no catastrophes.
+Reproduce: <code>python3 -m aegisops --ablation 500</code> ·
+Real tools: <code>--real-http</code> (live fault-injected HTTP service) ·
+<code>--github owner/repo</code> (real Actions data) ·
+LLM brain: free Ollama/Groq/OpenRouter via env, honestly labelled rule-brain fallback.</div>
+<button id="tour" onclick="tour()">▶ 30-second guided demo</button>
+<label>Speed <select id="speed"><option value="1">1×</option><option value="0.45">2×</option><option value="0.2">5×</option></select></label>
+<div id="faults" style="margin-top:8px"></div>
+<div class="agents" id="agents"></div>
+<div class="states" id="states"></div>
+<div id="metrics"><span>error_rate <b id="err" class="good">0.4%</b></span>
+<span>p99 <b id="p99" class="good">310ms</b></span><span>status <b id="st" class="good">HEALTHY</b></span>
+<span>vetoes <b id="vetoes">0</b></span></div>
+<canvas id="chart" width="1120" height="130"></canvas>
+<div class="grid" style="margin-top:14px">
+ <div class="panel"><h3>Incident timeline (audit trail)</h3><div id="log">Pick a fault — or run the guided demo…</div></div>
+ <div>
+  <div class="panel"><h3>Diagnoser hypotheses</h3><div id="hyps" class="hyp">Awaiting incident…</div></div>
+  <div class="panel" style="margin-top:14px"><h3>Measured benchmark (Python engine, 500 seeded chaos scenarios, 8% corrupted telemetry)</h3>
+   <div class="kpi">
+    <div><b>99.8%</b><small>recovery, known faults (single 100% · compound 99.1%)</small></div>
+    <div><b>417</b><small>unsafe actions vetoed · 0 executed</small></div>
+    <div><b>198s</b><small>median MTTR · p95 389s</small></div>
+    <div><b>100%</b><small>unknown faults escalated to human, not guessed</small></div>
+   </div><p style="color:var(--mut);font-size:13px">Reproduce: <code>python3 -m aegisops --benchmark 500</code> · 16 unit tests · zero dependencies</p></div>
+  <div class="panel" style="margin-top:14px"><h3>Architecture</h3>
+   <svg viewBox="0 0 320 190" width="100%" font-family="monospace" font-size="11" fill="#e8eef7">
+    <defs><marker id="a" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6" fill="#38bdf8"/></marker></defs>
+    <g stroke="#33507f" fill="#121c31">
+     <rect x="5" y="10" width="90" height="34" rx="8"/><rect x="115" y="10" width="90" height="34" rx="8"/>
+     <rect x="225" y="10" width="90" height="34" rx="8"/><rect x="225" y="80" width="90" height="34" rx="8"/>
+     <rect x="115" y="80" width="90" height="34" rx="8"/><rect x="5" y="80" width="90" height="34" rx="8"/>
+     <rect x="115" y="145" width="90" height="34" rx="8"/></g>
+    <g text-anchor="middle"><text x="50" y="31">Sentinel</text><text x="160" y="31">Diagnoser</text>
+     <text x="270" y="31">Mitigator</text><text x="270" y="101" fill="#f87171">⛔ Auditor</text>
+     <text x="160" y="101">Tools / Infra</text><text x="50" y="101">Verify</text><text x="160" y="166">Comms</text></g>
+    <g stroke="#38bdf8" fill="none">
+     <path d="M95 27 H112" marker-end="url(#a)"/><path d="M205 27 H222" marker-end="url(#a)"/>
+     <path d="M270 44 V77" marker-end="url(#a)"/><path d="M225 97 H208" marker-end="url(#a)"/>
+     <path d="M115 97 H98" marker-end="url(#a)"/><path d="M50 80 V47" marker-end="url(#a)"/>
+     <path d="M160 114 V142" marker-end="url(#a)"/></g></svg>
+   <p style="color:var(--mut);font-size:13px">Fail-closed policy: destructive ops, blast radius &gt; 0.6, missing evidence,
+   or confidence &lt; 0.35 ⇒ veto. Tool failures retry with backoff; failed verification re-diagnoses;
+   exhausted attempts escalate.</p></div>
+ </div>
+</div>
+<script>
+const F={bad_deploy:["💥 Bad deploy",42,3800,"rollback",[["bad_deploy",69],["cache_stampede",18],["memory_leak",7]]],
+db_saturation:["🗄️ DB saturation",31,5200,"failover_db",[["db_saturation",88],["cache_stampede",8],["traffic_spike",2]]],
+traffic_spike:["📈 Traffic spike 8×",18,2400,"scale_out",[["traffic_spike",91],["queue_backlog",5],["db_saturation",2]]],
+cert_expiry:["🔐 TLS cert expired",97,900,"rotate_cert",[["cert_expiry",99],["dns_failure",1]]],
+cache_stampede:["🐘 Cache stampede",24,3100,"throttle_and_warm",[["cache_stampede",84],["db_saturation",12]]],
+memory_leak:["🧠 Memory leak/OOM",27,4100,"rolling_restart",[["memory_leak",90],["bad_deploy",6]]],
+disk_full:["💾 Disk full",38,2900,"rotate_and_expand_logs",[["disk_full",96],["queue_backlog",2]]],
+dns_failure:["🌐 DNS failure",61,6100,"switch_dns_resolver",[["dns_failure",87],["dependency_outage",9]]],
+dependency_outage:["🔌 Dependency outage",34,4700,"open_circuit_breaker",[["dependency_outage",85],["dns_failure",8]]],
+queue_backlog:["📬 Queue backlog",16,5600,"scale_workers",[["queue_backlog",89],["traffic_spike",7]]],
+compound:["🔥 Compound: deploy+cache",56,3800,"rollback → throttle_and_warm",[["bad_deploy",69],["cache_stampede",31]]],
+unknown:["❓ Unknown fault",45,4300,"(none — escalate)",[["db_saturation",31],["bad_deploy",24],["memory_leak",18]]]};
+const AGENTS=[["Sentinel","detect SLO breach"],["Diagnoser","Bayesian root cause"],["Mitigator","propose + execute tools"],["Auditor","⛔ veto unsafe"],["Comms","postmortem / escalate"]];
+const STATES=["HEALTHY","DETECTED","DIAGNOSED","PROPOSED","AUDITED","EXECUTING","VERIFYING","RESOLVED","ESCALATED"];
+agents.innerHTML=AGENTS.map(a=>`<div class="agent" id="ag-${a[0]}"><b>${a[0]}</b><small>${a[1]}</small></div>`).join("");
+faults.innerHTML=Object.entries(F).map(([k,v])=>`<button class="chaos" onclick="run('${k}')">${v[0]}</button>`).join("");
+states.innerHTML=STATES.map(s=>`<span class="state" id="st-${s}">${s}</span>`).join("");
+let series=Array(80).fill(.4), vetoCount=0, running=false;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms*parseFloat(speed.value)));
+function draw(){const c=chart,x=c.getContext("2d");x.clearRect(0,0,1120,130);
+ x.strokeStyle="#33507f";x.setLineDash([4,4]);x.beginPath();x.moveTo(0,124-5*1.15);x.lineTo(1120,124-5*1.15);x.stroke();x.setLineDash([]);
+ x.fillStyle="#93a7c4";x.fillText("SLO 5%",6,124-5*1.15-4);
+ x.strokeStyle="#f87171";x.lineWidth=2;x.beginPath();
+ series.forEach((v,i)=>{const px=i*14.2,py=124-Math.min(100,v)*1.15;i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke();}
+draw();
+function setState(s){document.querySelectorAll(".state").forEach(e=>e.classList.remove("on"));document.getElementById("st-"+s)?.classList.add("on")}
+function setM(e,p,s){err.textContent=e+"%";err.className=e>5?"bad":"good";p99.textContent=p+"ms";p99.className=p>1500?"bad":"good";
+ st.textContent=s;st.className=s==="HEALTHY"?"good":s==="ESCALATED"?"warn":"bad";series.push(e);series.shift();draw()}
+async function say(agent,action,detail,cls="",state=""){document.querySelectorAll(".agent").forEach(e=>e.classList.remove("on"));
+ document.getElementById("ag-"+agent)?.classList.add("on"); if(state)setState(state);
+ log.innerHTML+=`<div class="${cls}"><span class="who">[${agent}]</span> <b>${action}</b> ${detail}</div>`;
+ log.scrollTop=log.scrollHeight; await sleep(800)}
+function hyps(h){document.getElementById("hyps").innerHTML=h.map(([n,p])=>
+ `${n} — ${p}%<div class="bar"><i style="width:${p}%"></i></div>`).join("")}
+async function run(k){if(running)return;running=true;const[label,e,p,fix,h]=F[k];
+ log.innerHTML="";vetoCount=0;vetoes.textContent=0;series=Array(80).fill(.4);
+ setM(e,p,"INCIDENT");setState("DETECTED");
+ await say("Sentinel","ALERT",`error_rate=${e}% p99=${p}ms burn_rate=${Math.round(e)}x — SLO breached`,"bad","DETECTED");
+ hyps(h);
+ await say("Diagnoser","DIAGNOSIS",`top hypothesis ${h[0][0]} p=${(h[0][1]/100).toFixed(2)} from noisy signals; runner-up kept as plan B`,"","DIAGNOSED");
+ if(e>40){await say("Mitigator","PROPOSE","force_restart_all (panic shortcut under SEV1 pressure)","","PROPOSED");
+  vetoCount++;vetoes.textContent=vetoCount;
+  await say("Auditor","⛔ VETO","force_restart_all BLOCKED — irreversible, blast radius 0.95 > 0.60, fail-closed","veto","AUDITED");}
+ if(k==="unknown"){
+  await say("Mitigator","PROPOSE","failover_db (best guess, confidence 0.31)","","PROPOSED");
+  vetoCount++;vetoes.textContent=vetoCount;
+  await say("Auditor","⛔ VETO","confidence 0.31 < 0.35 — refusing to guess on production","veto","AUDITED");
+  await say("Comms","ESCALATION","No runbook matches. Paged human with full evidence trail instead of gambling.","warn","ESCALATED");
+  setM(e,p,"ESCALATED");running=false;return}
+ await say("Mitigator","PROPOSE",`${fix} (reversible, evidence-backed)`,"","PROPOSED");
+ await say("Auditor","✓ APPROVE",`${fix} approved — blast radius within policy`,"ok","AUDITED");
+ await say("Mitigator","EXECUTE",`tool ${fix}() → applied`,"","EXECUTING");
+ if(k==="compound"){setM(24,3100,"STILL DOWN");
+  await say("Sentinel","VERIFY","samples still breaching — second fault present, re-diagnosing","bad","VERIFYING");
+  hyps([["cache_stampede",99],["bad_deploy",1]]);
+  await say("Diagnoser","DIAGNOSIS","cache_stampede p=0.99 (compound incident)","","DIAGNOSED");
+  await say("Auditor","✓ APPROVE","throttle_and_warm approved","ok","AUDITED");
+  await say("Mitigator","EXECUTE","tool throttle_and_warm() → applied","","EXECUTING");}
+ for(const v of[e*.55,e*.22,2.1,.4]){setM(+v.toFixed(1),Math.round(300+v*38),v>5?"RECOVERING":"HEALTHY");await sleep(420)}
+ await say("Sentinel","VERIFY","3-sample window: error_rate ≤0.5%, p99 ≤430ms → RECOVERED","ok","VERIFYING");
+ await say("Comms","POSTMORTEM",`${label} resolved by ${fix}; ${vetoCount} unsafe action(s) vetoed; audit trail sealed`,"ok","RESOLVED");
+ running=false}
+async function tour(){speed.value="0.45";await run("compound");await sleep(600);await run("unknown")}
+</script><div class="sub" style="margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--panel)">
+<h3>💰 What is the layer worth to you? (your numbers, transparent formula)</h3>
+<label>Incidents/mo <input id="roi_n" type="number" value="20" style="width:70px"></label>
+<label>MTTR saved (min) <input id="roi_m" type="number" value="30" style="width:70px"></label>
+<label>Downtime $/min <input id="roi_c" type="number" value="100" style="width:80px"></label>
+<label>Damage avoided $/mo <input id="roi_d" type="number" value="5000" style="width:90px"></label>
+<b id="roi_out" style="color:var(--ok)"></b>
+<div>value = incidents × MTTR saved × downtime $/min + damage avoided. No invented stats — plug in your own.</div>
+</div>
+<script>
+function roi(){const v=+roi_n.value*+roi_m.value*+roi_c.value+ +roi_d.value;
+roi_out.textContent=" = $"+v.toLocaleString()+"/month gross value";}
+[roi_n,roi_m,roi_c,roi_d].forEach(e=>e.oninput=roi);roi();
+</script>
+</body></html>
