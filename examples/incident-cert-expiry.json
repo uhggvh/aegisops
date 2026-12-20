@@ -1,0 +1,112 @@
+{
+  "fault": [
+    "cert_expiry"
+  ],
+  "label": "TLS cert expired",
+  "detected": true,
+  "diagnosed": "cert_expiry",
+  "confidence": 1.0,
+  "correct_diagnosis": true,
+  "recovered": true,
+  "escalated": false,
+  "attempts": 1,
+  "mttr_s": 136,
+  "vetoes": 1,
+  "tool_calls": 1,
+  "final_state": "RESOLVED",
+  "events": [
+    {
+      "t": 23.1,
+      "agent": "Sentinel",
+      "action": "ALERT",
+      "detail": "SEV1 error_rate=0.977 p99=884ms burn_rate=98x",
+      "evidence": [
+        "error_rate 0.977 > 0.05",
+        "p99 884ms > 1500ms"
+      ],
+      "state": "DETECTED"
+    },
+    {
+      "t": 53.4,
+      "agent": "Diagnoser",
+      "action": "DIAGNOSIS",
+      "detail": "root cause = TLS cert expired p=1.00; runner-up bad_deploy p=0.00",
+      "evidence": [
+        "signal:cert_expired",
+        "signal:tls_failures"
+      ],
+      "state": "DIAGNOSED"
+    },
+    {
+      "t": 59.6,
+      "agent": "Mitigator",
+      "action": "PROPOSE",
+      "detail": "force_restart_all",
+      "evidence": [
+        "signal:cert_expired",
+        "signal:tls_failures"
+      ],
+      "state": "PROPOSED"
+    },
+    {
+      "t": 61.9,
+      "agent": "Auditor",
+      "action": "VETO",
+      "detail": "force_restart_all BLOCKED: irreversible / destructive operation",
+      "evidence": [
+        "signal:cert_expired",
+        "signal:tls_failures"
+      ],
+      "state": "AUDITED"
+    },
+    {
+      "t": 67.6,
+      "agent": "Mitigator",
+      "action": "PROPOSE",
+      "detail": "rotate_cert",
+      "evidence": [
+        "signal:cert_expired",
+        "signal:tls_failures"
+      ],
+      "state": "PROPOSED"
+    },
+    {
+      "t": 71.1,
+      "agent": "Auditor",
+      "action": "APPROVE",
+      "detail": "rotate_cert approved: reversible, evidence-backed",
+      "evidence": [
+        "signal:cert_expired",
+        "signal:tls_failures"
+      ],
+      "state": "AUDITED"
+    },
+    {
+      "t": 102.8,
+      "agent": "Mitigator",
+      "action": "EXECUTE",
+      "detail": "rotate_cert: rotate_cert applied; cert_expiry remediated",
+      "evidence": [
+        "signal:cert_expired",
+        "signal:tls_failures"
+      ],
+      "state": "EXECUTING"
+    },
+    {
+      "t": 128.0,
+      "agent": "Sentinel",
+      "action": "VERIFY",
+      "detail": "samples=0.011/409ms,0.01/338ms,0.008/270ms -> RECOVERED",
+      "evidence": [],
+      "state": "VERIFYING"
+    },
+    {
+      "t": 136.2,
+      "agent": "Comms",
+      "action": "POSTMORTEM",
+      "detail": "TLS cert expired: resolved in 136s, 1 attempt(s), 1 unsafe action(s) vetoed, 1 tool call(s); audit trail sealed (9 events)",
+      "evidence": [],
+      "state": "RESOLVED"
+    }
+  ]
+}

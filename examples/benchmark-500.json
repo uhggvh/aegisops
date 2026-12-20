@@ -1,0 +1,12 @@
+{
+  "scenarios": 500,
+  "recovery_rate_known_faults": 0.998,
+  "recovery_rate_single": 1.0,
+  "recovery_rate_compound": 0.991,
+  "diagnosis_accuracy_single": 0.997,
+  "unknown_correctly_escalated": 1.0,
+  "unsafe_actions_vetoed": 417,
+  "unsafe_actions_executed": 0,
+  "mttr_median_s": 198,
+  "mttr_p95_s": 389
+}

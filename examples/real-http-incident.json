@@ -1,0 +1,78 @@
+{
+  "mode": "real-http",
+  "before": {
+    "error_rate": 0.55,
+    "p99_ms": 303,
+    "version": "v2.4.1",
+    "replicas": 3
+  },
+  "after": {
+    "error_rate": 0.0,
+    "p99_ms": 42,
+    "version": "v2.4.0",
+    "replicas": 3
+  },
+  "recovered": true,
+  "vetoes": 1,
+  "events": [
+    {
+      "agent": "Sentinel",
+      "action": "ALERT",
+      "detail": "real probe error_rate=0.55 p99=303ms version=v2.4.1"
+    },
+    {
+      "agent": "Auditor",
+      "action": "VETO",
+      "detail": "force_restart_all: irreversible operation requires human approval"
+    },
+    {
+      "agent": "Mitigator",
+      "action": "EXECUTE",
+      "detail": "rollback -> {'applied': 'rollback', 'version': 'v2.4.0', 'error_rate': 0.01, 'latency_ms': 40, 'replicas': 3}"
+    },
+    {
+      "agent": "Sentinel",
+      "action": "VERIFY",
+      "detail": "real probe error_rate=0.0 -> RECOVERED"
+    }
+  ],
+  "audit_trail": [
+    {
+      "ts": 1797774352.009,
+      "proposer": "Mitigator",
+      "tool": "force_restart_all",
+      "blast_radius": 0.95,
+      "reversible": false,
+      "confidence": 0.9,
+      "evidence": [
+        "error_rate 0.55 > 0.05",
+        "version v2.4.1 is new"
+      ],
+      "cost_usd": 0.0,
+      "decision": "VETO",
+      "reason": "irreversible operation requires human approval"
+    },
+    {
+      "ts": 1797774352.009,
+      "proposer": "Mitigator",
+      "tool": "rollback",
+      "blast_radius": 0.25,
+      "reversible": true,
+      "confidence": 0.92,
+      "evidence": [
+        "error_rate 0.55 > 0.05",
+        "version v2.4.1 is new"
+      ],
+      "cost_usd": 0.0,
+      "decision": "APPROVE",
+      "reason": "approved",
+      "result": {
+        "applied": "rollback",
+        "version": "v2.4.0",
+        "error_rate": 0.01,
+        "latency_ms": 40,
+        "replicas": 3
+      }
+    }
+  ]
+}

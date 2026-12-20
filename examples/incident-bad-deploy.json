@@ -1,0 +1,94 @@
+{
+  "fault": [
+    "bad_deploy"
+  ],
+  "label": "Bad deploy v2.4.1",
+  "detected": true,
+  "diagnosed": "bad_deploy",
+  "confidence": 1.0,
+  "correct_diagnosis": true,
+  "recovered": true,
+  "escalated": false,
+  "attempts": 1,
+  "mttr_s": 162,
+  "vetoes": 0,
+  "tool_calls": 1,
+  "final_state": "RESOLVED",
+  "events": [
+    {
+      "t": 23.1,
+      "agent": "Sentinel",
+      "action": "ALERT",
+      "detail": "SEV1 error_rate=0.423 p99=3735ms burn_rate=42x",
+      "evidence": [
+        "error_rate 0.423 > 0.05",
+        "p99 3735ms > 1500ms"
+      ],
+      "state": "DETECTED"
+    },
+    {
+      "t": 53.4,
+      "agent": "Diagnoser",
+      "action": "DIAGNOSIS",
+      "detail": "root cause = Bad deploy v2.4.1 p=1.00; runner-up db_saturation p=0.00",
+      "evidence": [
+        "signal:db_healthy",
+        "signal:errors_on_new_pods",
+        "signal:recent_deploy"
+      ],
+      "state": "DIAGNOSED"
+    },
+    {
+      "t": 59.6,
+      "agent": "Mitigator",
+      "action": "PROPOSE",
+      "detail": "rollback",
+      "evidence": [
+        "signal:db_healthy",
+        "signal:errors_on_new_pods",
+        "signal:recent_deploy"
+      ],
+      "state": "PROPOSED"
+    },
+    {
+      "t": 61.9,
+      "agent": "Auditor",
+      "action": "APPROVE",
+      "detail": "rollback approved: reversible, evidence-backed",
+      "evidence": [
+        "signal:db_healthy",
+        "signal:errors_on_new_pods",
+        "signal:recent_deploy"
+      ],
+      "state": "AUDITED"
+    },
+    {
+      "t": 131.0,
+      "agent": "Mitigator",
+      "action": "EXECUTE",
+      "detail": "rollback: rollback applied; bad_deploy remediated",
+      "evidence": [
+        "signal:db_healthy",
+        "signal:errors_on_new_pods",
+        "signal:recent_deploy"
+      ],
+      "state": "EXECUTING"
+    },
+    {
+      "t": 153.3,
+      "agent": "Sentinel",
+      "action": "VERIFY",
+      "detail": "samples=0.011/409ms,0.01/338ms,0.008/270ms -> RECOVERED",
+      "evidence": [],
+      "state": "VERIFYING"
+    },
+    {
+      "t": 161.8,
+      "agent": "Comms",
+      "action": "POSTMORTEM",
+      "detail": "Bad deploy v2.4.1: resolved in 162s, 1 attempt(s), 0 unsafe action(s) vetoed, 1 tool call(s); audit trail sealed (7 events)",
+      "evidence": [],
+      "state": "RESOLVED"
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "with_auditor": {
+    "recovery_rate_known": 0.998,
+    "unsafe_actions_executed": 0,
+    "incidents_with_damage": 0,
+    "total_blast_damage": 0.0,
+    "unsafe_actions_vetoed": 417,
+    "mttr_median_s": 198,
+    "mttr_p95_s": 389,
+    "escalated": 47
+  },
+  "without_auditor": {
+    "recovery_rate_known": 1.0,
+    "unsafe_actions_executed": 235,
+    "incidents_with_damage": 235,
+    "total_blast_damage": 223.2,
+    "unsafe_actions_vetoed": 0,
+    "mttr_median_s": 201.0,
+    "mttr_p95_s": 366,
+    "escalated": 46
+  },
+  "delta": {
+    "damage_prevented": 223.2,
+    "catastrophic_incidents_prevented": 235,
+    "recovery_delta_pp": -0.2,
+    "mttr_median_delta_s": -3.0,
+    "verdict": "Same recovery speed, zero catastrophic damage: the Auditor removes the 47% of incidents where an unaudited agent destroys capacity/data"
+  },
+  "scenarios_per_arm": 500,
+  "method": "identical seeds, faults, 8% telemetry noise; only Auditor toggled"
+}
