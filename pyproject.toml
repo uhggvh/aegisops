@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+[project]
+name = "aegisops"
+version = "3.0.0"
+description = "Adversarial reliability layer for enterprise agents"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+[project.scripts]
+aegisops = "aegisops.__main__:main"
+[tool.setuptools]
+packages = ["aegisops"]
