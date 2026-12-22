@@ -43,13 +43,20 @@ $/min + damage avoided; the live demo has an ROI calculator for your numbers.
   service; rollback executes over HTTP; recovery probe-verified.
 - `--github owner/repo`: real GitHub Actions runs via public API → signals.
 
+## Adopt it in one line: MCP server
+`python3 -m aegisops --mcp` runs AegisOps as a zero-dependency MCP server
+(stdio). Any MCP-capable agent calls `aegisops_audit` before executing a
+tool and gets APPROVE/VETO with a re-plannable reason; `aegisops_trail`
+returns the replayable audit trail. The server never executes the
+proposer's tool — approval is a decision, execution stays with the caller.
+
 ## How we built it
 Zero-dependency Python. Reliability layer (`Proposal`/`Policy`/
 `ReliabilityLayer`) wraps any agent in ~10 lines. Reference engine: explicit
 state machine, Bayesian diagnosis over sampled noisy signals (agents never
 see the fault id), 10 faults + compound + unknown, tool failure models,
 deterministic replayable JSON audit trails. Animated browser console with
-30-second guided demo, ablation results and ROI calculator. 27 unit tests,
+30-second guided demo, ablation results and ROI calculator. 32 unit tests,
 CI on Python 3.10–3.12.
 
 ## Challenges
@@ -63,7 +70,6 @@ running on real HTTP tools and real GitHub data, with an honest free-LLM
 integration and an interactive demo judges can break themselves.
 
 ## What's next
-MCP server wrapper (one-line adoption for any agent framework),
 Kubernetes/cloud adapters, per-environment policies, Slack/PagerDuty
 escalation, compliance export. Pricing per agent/action against measured ROI.
 

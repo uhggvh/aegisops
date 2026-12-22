@@ -83,7 +83,7 @@ python3 -m aegisops --github actions/runner   # real GitHub Actions data
 AEGISOPS_LLM_PROVIDER=ollama python3 -m aegisops --fault cert_expiry   # free local LLM
 python3 -m aegisops --fault compound          # simulated reference workload
 python3 -m aegisops --benchmark 500
-python3 -m unittest discover -s tests -v      # 27 tests
+python3 -m unittest discover -s tests -v      # 32 tests
 ```
 
 ## Why this wins in production
@@ -94,3 +94,7 @@ python3 -m unittest discover -s tests -v      # 27 tests
 - **Replayable** — deterministic seeds; JSON audit trails in `examples/`.
 
 License: MIT.
+
+## MCP server
+
+`python3 -m aegisops --mcp` — any MCP-capable agent can call `aegisops_audit` before executing a tool and get APPROVE/VETO with a re-plannable reason; `aegisops_trail` returns the audit trail.

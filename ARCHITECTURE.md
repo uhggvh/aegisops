@@ -65,7 +65,7 @@ Zero dependencies, Python ≥3.10:
 python3 -m aegisops --ablation 500
 python3 -m aegisops --real-http
 python3 -m aegisops --github actions/runner
-python3 -m unittest discover -s tests -v   # 27 tests, CI 3.10–3.12
+python3 -m unittest discover -s tests -v   # 32 tests, CI 3.10–3.12
 ```
 Browser console: `docs/index.html` (GitHub Pages) with guided demo,
 ablation results and ROI calculator.

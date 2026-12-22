@@ -15,7 +15,11 @@ def main():
                    help="auto: use configured free LLM (Ollama/Groq/OpenRouter) else labelled rule brain")
     p.add_argument("--no-auditor", action="store_true", help="ablation arm: execute unaudited (dangerous)")
     p.add_argument("--json", action="store_true")
-    a = p.parse_args(); orch = Orchestrator()
+    p.add_argument("--mcp", action="store_true", help="run as MCP server (stdio) so any agent framework can audit proposals")
+    a = p.parse_args()
+    if a.mcp:
+        from .mcp_server import main as mcp_main; mcp_main(); return
+    orch = Orchestrator()
     if a.benchmark:
         print(json.dumps(orch.benchmark(a.benchmark), indent=2)); return
     if a.ablation:
